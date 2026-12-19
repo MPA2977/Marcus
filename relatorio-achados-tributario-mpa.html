@@ -228,6 +228,8 @@ const EXEMPLO = {
   ]
 };
 
+/* ---------- SEGURANÇA: texto vindo do XML nunca entra cru no HTML ---------- */
+function esc(v){ return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 /* ---------- RENDER ---------- */
 function render(D){
   document.getElementById('modeflag').className='modeflag '+(D.mode==='ex'?'ex':'real');
@@ -328,12 +330,12 @@ function analisar(notas){
       if(saida && it.vICMS>0 && it.vPIS>0){
         const aliq=((it.pPIS||1.65)+(it.pCOFINS||7.6))/100;
         const r=it.vICMS*aliq; seculoRecup+=r; saidaSeculoBase+=it.vICMS;
-        if(evSeculo.length<6) evSeculo.push([mask(nf.chave),BRL(it.vProd),BRL(it.vProd-it.vICMS),'<b>'+BRL(r)+'</b>']);
+        if(evSeculo.length<6) evSeculo.push([esc(mask(nf.chave)),BRL(it.vProd),BRL(it.vProd-it.vICMS),'<b>'+BRL(r)+'</b>']);
       }
       // Monofásico: NCM monofásico tributado na alíquota cheia
       if(isMono(it.ncm) && (it.vPIS>0||it.vCOFINS>0)){
         const r=(it.vPIS||0)+(it.vCOFINS||0); monoRecup+=r;
-        if(evMono.length<6) evMono.push([(it.xProd||'item').slice(0,20),(it.ncm||'—'),"<span class='wrong'>"+BRL(r)+"</span>","<span class='right'>rever</span>"]);
+        if(evMono.length<6) evMono.push([esc((it.xProd||'item').slice(0,20)),esc(it.ncm||'—'),"<span class='wrong'>"+BRL(r)+"</span>","<span class='right'>rever</span>"]);
       }
     });
   });
