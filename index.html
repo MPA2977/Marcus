@@ -557,6 +557,10 @@ function abrirMotor(file){
   window.open(url,"_blank","noopener");
 }
 
+/* ============ SEGURANÇA: escapar texto antes de montar HTML ============ */
+function esc(v){ return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function limpaTxt(v,n){ return String(v??"").replace(/[<>]/g,"").trim().slice(0,n); }
+
 /* ============ CLIENTES: barra + dashboard ============ */
 function renderClientBar(){
   const cs=loadClients(), ids=Object.keys(cs), act=getActive();
@@ -576,8 +580,8 @@ function renderDash(){
   dash.innerHTML=`
     <div class="dash-head">
       <div class="who">
-        <div class="nm">${cli.nome}</div>
-        <div class="sub">${cli.setor||"setor não informado"} · base ${cli.dados.anoAtual||""} · consolidado R$ mil</div>
+        <div class="nm">${esc(cli.nome)}</div>
+        <div class="sub">${esc(cli.setor)||"setor não informado"} · base ${esc(cli.dados.anoAtual)} · consolidado R$ mil</div>
       </div>
       <div class="ratingbox">
         <div class="rg">${R.final}</div>
@@ -641,7 +645,7 @@ function limparAnalise(){
   toast("Formulário limpo — pronto para um novo cliente.");
 }
 function coletarDados(){
-  const d={anoAtual:$("#anoAtual").value||"", anoAnterior:$("#anoAnt").value||""};
+  const d={anoAtual:limpaTxt($("#anoAtual").value,10), anoAnterior:limpaTxt($("#anoAnt").value,10)};
   [...CAMPOS_ATIVO,...CAMPOS_PASSIVO,...CAMPOS_DRE].forEach(([k])=>{
     const a=$("#f_"+k), b=$("#f_"+k+"_b");
     d[k]=[ a&&a.value!==""?parseBR(a.value):null, b&&b.value!==""?parseBR(b.value):null ];
@@ -651,7 +655,7 @@ function coletarDados(){
 function coletarQual(){ return {lider:$("#qLider").checked,commodity:$("#qCommodity").checked,familiar:$("#qFamiliar").checked,big4:$("#qBig4").checked,agencia:$("#qAgencia").checked,defic:$("#qDefic").checked}; }
 
 $("#btnSalvar").onclick=()=>{
-  const nome=$("#cliNome").value.trim();
+  const nome=limpaTxt($("#cliNome").value,120);
   if(!nome){ toast("Informe o nome do cliente."); return; }
   const d=coletarDados();
   if(!d.receita[0]||!d.ativoTotal[0]){ toast("Receita e Ativo total (ano base) são obrigatórios."); return; }
@@ -659,7 +663,7 @@ $("#btnSalvar").onclick=()=>{
   const analise=analisar(d,q);
   const cs=loadClients();
   const id=editingId||uid();
-  cs[id]={id,nome,setor:$("#cliSetor").value.trim(),dados:d,qual:q,analise,criadoEm:cs[id]?.criadoEm||Date.now(),atualizadoEm:Date.now()};
+  cs[id]={id,nome,setor:limpaTxt($("#cliSetor").value,120),dados:d,qual:q,analise,criadoEm:cs[id]?.criadoEm||Date.now(),atualizadoEm:Date.now()};
   saveClients(cs); setActive(id);
   $("#ovAnalise").classList.remove("show");
   renderAll(); toast(editingId?"Cliente atualizado.":"Análise concluída — painel gerado.");
@@ -729,7 +733,7 @@ function abrirRelatorio(cli){
     </div>
 
     <div class="rep-sec"><h3>Indicadores de crédito</h3>
-      <table class="rep"><tr><th>Indicador</th><th>${cli.dados.anoAtual||"atual"}</th><th>${cli.dados.anoAnterior||"ant."}</th></tr>
+      <table class="rep"><tr><th>Indicador</th><th>${esc(cli.dados.anoAtual)||"atual"}</th><th>${esc(cli.dados.anoAnterior)||"ant."}</th></tr>
         ${row("EBITDA (R$ mi)",mi(a.ebitda[0]),mi(a.ebitda[1]))}
         ${row("Margem EBITDA",pct(a.margemEbitda[0]),pct(a.margemEbitda[1]))}
         ${row("Dívida líq./EBITDA — MPA",xx(a.alavMPA[0]),xx(a.alavMPA[1]),"wrn")}
@@ -748,12 +752,12 @@ function abrirRelatorio(cli){
 
     <div class="rep-sec"><h3>Modelo Fleuriet · Tipo ${f.tipo} (${f.nome})</h3>
       <div class="zoneline">${zones}</div>
-      <table class="rep" style="margin-top:10px"><tr><th>Componente</th><th>${cli.dados.anoAtual||"atual"}</th><th>${cli.dados.anoAnterior||"ant."}</th></tr>
+      <table class="rep" style="margin-top:10px"><tr><th>Componente</th><th>${esc(cli.dados.anoAtual)||"atual"}</th><th>${esc(cli.dados.anoAnterior)||"ant."}</th></tr>
         ${row("Capital de giro (CDG)",mi(a.fleur[0].CDG),mi(a.fleur[1].CDG))}
         ${row("Necessidade de giro (NCG)",mi(a.fleur[0].NCG),mi(a.fleur[1].NCG))}
         ${row("Tesouraria (T)",mi(a.fleur[0].T),mi(a.fleur[1].T),a.fleur[0].T>=0?"pos":"neg")}
       </table>
-      <table class="rep" style="margin-top:10px"><tr><th>Ciclo financeiro</th><th>${cli.dados.anoAtual||"atual"}</th><th>${cli.dados.anoAnterior||"ant."}</th></tr>
+      <table class="rep" style="margin-top:10px"><tr><th>Ciclo financeiro</th><th>${esc(cli.dados.anoAtual)||"atual"}</th><th>${esc(cli.dados.anoAnterior)||"ant."}</th></tr>
         ${row("Prazo médio de estoques",dias(a.pme[0]),dias(a.pme[1]))}
         ${row("Prazo médio de recebimento",dias(a.pmr[0]),dias(a.pmr[1]))}
         ${row("Prazo médio de pagamento",dias(a.pmp[0]),dias(a.pmp[1]))}
@@ -782,10 +786,16 @@ function exportarCliente(cli){
   toast("Cliente exportado (JSON).");
 }
 function importarCliente(o){
-  if(!o||!o.dados||!o.nome){toast("Arquivo de cliente inválido.");return;}
-  const cs=loadClients(); const id=o.id||uid(); o.id=id; o.atualizadoEm=Date.now();
-  if(o.dados&&o.qual) o.analise=analisar(o.dados,o.qual); // recomputa
-  cs[id]=o; saveClients(cs); setActive(id); renderAll(); toast("Cliente importado.");
+  // Arquivo externo: aproveita só os campos conhecidos e recalcula a análise (nada do arquivo vira HTML)
+  if(!o||typeof o!=="object"||!o.dados||!o.qual||!o.nome){toast("Arquivo de cliente inválido.");return;}
+  const num=v=>{ const x=Number(v); return v===null||v===""||!isFinite(x)?null:x; };
+  const d={anoAtual:limpaTxt(o.dados.anoAtual,10), anoAnterior:limpaTxt(o.dados.anoAnterior,10)};
+  [...CAMPOS_ATIVO,...CAMPOS_PASSIVO,...CAMPOS_DRE].forEach(([k])=>{ const v=Array.isArray(o.dados[k])?o.dados[k]:[]; d[k]=[num(v[0]),num(v[1])]; });
+  const q={}; ["lider","commodity","familiar","big4","agencia","defic"].forEach(k=>q[k]=o.qual[k]===true);
+  const nome=limpaTxt(o.nome,120); if(!nome){toast("Arquivo de cliente inválido.");return;}
+  const cs=loadClients(); const id=(typeof o.id==="string"&&/^[\w-]{1,64}$/.test(o.id))?o.id:uid();
+  cs[id]={id,nome,setor:limpaTxt(o.setor,120),dados:d,qual:q,analise:analisar(d,q),criadoEm:Number(o.criadoEm)||Date.now(),atualizadoEm:Date.now()};
+  saveClients(cs); setActive(id); renderAll(); toast("Cliente importado.");
 }
 function copiarPrompt(cli){
   const a=cli.analise,R=cli.rating||cli.analise.rating;
